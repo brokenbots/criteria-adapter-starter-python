@@ -8,13 +8,16 @@ To run this adapter remotely (phone-home) instead, use `serve_remote()` — see
 examples/remote/ and the SDK README.
 """
 
-import asyncio
+import sys
 
 from criteria_adapter_sdk import serve
 
 
-async def main() -> None:
-    await serve(
+def main() -> int:
+    # serve() is synchronous: it runs the go-plugin handshake + RPC loop (driving
+    # the async handlers internally) and returns a process exit code. It also
+    # handles --emit-manifest for the publish pipeline.
+    return serve(
         {
             "name": "my-adapter",
             "version": "0.1.0",
@@ -33,4 +36,4 @@ async def _run(req, sender) -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    sys.exit(main())

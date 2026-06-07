@@ -1,10 +1,9 @@
 name: Publish Adapter
 
-# On every tag push (v*), build the single-binary adapter and publish it as a
-# signed OCI artifact via the reusable brokenbots/publish-adapter action. The
-# action signs keyless by default (needs id-token: write, granted below). To
-# also ship a runnable container image, build + push it and pass its reference
-# via the action's `image:` input (see the commented Dockerfile).
+# Nuitka compiles a native single-file binary and CANNOT cross-compile, so each
+# platform is built on its own native runner (build matrix). A final job collects
+# the per-platform binaries into bin/<os>/<arch>/<name> and publishes them as a
+# single multi-platform, signed OCI artifact via brokenbots/publish-adapter.
 
 on:
   push:
@@ -22,20 +21,55 @@ permissions:
   packages: write
   id-token: write # cosign keyless signing
 
+env:
+  # Published binary name; defaults to the repo name. Rename when you fork.
+  BIN: ${{ github.event.repository.name }}
+
 jobs:
-  publish:
-    runs-on: ubuntu-latest
+  build:
+    name: Build ${{ matrix.os }}/${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        include:
+          - { os: linux,  arch: amd64, runner: ubuntu-latest }
+          - { os: linux,  arch: arm64, runner: ubuntu-24.04-arm }
+          - { os: darwin, arch: arm64, runner: macos-14 }
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v5
-
-      - name: Build adapter binary
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync
+      - name: Build native binary (Nuitka)
+        run: make build
+      - name: Stage binary into bin/<os>/<arch>/
         run: |
-          uv sync
-          make build
+          mkdir -p "artifact/bin/${{ matrix.os }}/${{ matrix.arch }}"
+          cp out/adapter "artifact/bin/${{ matrix.os }}/${{ matrix.arch }}/${BIN}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bin-${{ matrix.os }}-${{ matrix.arch }}
+          path: artifact/bin/${{ matrix.os }}/${{ matrix.arch }}/${{ env.BIN }}
+          if-no-files-found: error
 
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download per-platform binaries
+        uses: actions/download-artifact@v4
+        with:
+          path: _artifacts
+      - name: Assemble multi-platform bin/ tree
+        run: |
+          set -euo pipefail
+          for triple in linux-amd64 linux-arm64 darwin-arm64; do
+            os="${triple%-*}"; arch="${triple#*-}"
+            mkdir -p "artifact/bin/${os}/${arch}"
+            cp "_artifacts/bin-${triple}/${BIN}" "artifact/bin/${os}/${arch}/${BIN}"
+            chmod +x "artifact/bin/${os}/${arch}/${BIN}"
+          done
       - name: Resolve version
         id: ver
         run: |
@@ -44,12 +78,11 @@ jobs:
           else
             echo "tag=${{ github.event.inputs.version }}" >> "$GITHUB_OUTPUT"
           fi
-
       - name: Log in to GHCR
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-
       - name: Publish
         uses: brokenbots/publish-adapter@v0
         with:
-          binary: ${{ github.workspace }}/out/adapter
+          # Directory containing the multi-platform bin/<os>/<arch>/ tree.
+          binary: ${{ github.workspace }}/artifact
           registry: ghcr.io/${{ github.repository_owner }}/${{ github.event.repository.name }}:${{ steps.ver.outputs.tag }}
