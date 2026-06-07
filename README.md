@@ -70,3 +70,20 @@ for the full `serve_remote` API.
 ## License
 
 MIT
+
+## Security & dependencies
+
+This starter ships the supply-chain baseline every Criteria adapter is expected
+to carry — see [SECURITY.md](SECURITY.md) and
+[docs/dependency-policy.md](docs/dependency-policy.md). CI (`ci.yml`) runs a
+**blocking** osv-scanner gate (over `uv.lock`) plus a non-blocking freshness
+report; `publish.yml` builds each platform on its own native runner (Nuitka can't
+cross-compile) and publishes one multi-platform signed OCI artifact.
+
+```bash
+make vuln-scan            # osv-scanner — known-vulnerability gate (WS49)
+uv pip list --outdated    # freshness report (WS50)
+```
+
+> The SDK is installed from its GitHub repo via `[tool.uv.sources]` (it is not on
+> PyPI yet). Switch to a PyPI constraint once the SDK is published.

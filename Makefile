@@ -31,3 +31,8 @@ SIGN_KEY  ?=
 publish: build
 	$(CRITERIA) adapter publish out/adapter --registry "$(REGISTRY)" \
 		$(if $(SIGN_KEY),--sign-key "$(SIGN_KEY)",)
+
+# --- Security (WS49) ----------------------------------------------------------
+.PHONY: vuln-scan
+vuln-scan: ## Scan for known vulnerabilities (osv-scanner; reads uv.lock). Requires osv-scanner on PATH.
+	osv-scanner scan source --config=osv-scanner.toml --lockfile=uv.lock
