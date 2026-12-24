@@ -35,11 +35,12 @@ The published adapter can then be pulled by a workflow:
 | Path | Purpose |
 |------|---------|
 | [`main.py`](main.py) | Entrypoint + adapter config and `execute` logic |
-| [`Makefile`](Makefile) | `make build` (Nuitka) / `make emit-manifest` / `make publish` |
+| [`Makefile`](Makefile) | `make build` (Nuitka) / `make test` / `make emit-manifest` / `make deps-outdated` / `make publish` |
 | [`.github/workflows/publish.yml`](.github/workflows/publish.yml) | Tag → build → keyless-sign → push (GitHub Actions) |
 | [`.gitlab-ci.yml.example`](.gitlab-ci.yml.example) | Same flow for GitLab CI (copy to `.gitlab-ci.yml`) |
 | [`Dockerfile`](Dockerfile) | Commented; uncomment to also publish a runnable image |
 | [`examples/remote/`](examples/remote/) | k8s / docker-compose / systemd manifests for remote (phone-home) mode |
+| [`tests/test_main.py`](tests/test_main.py) | Adapter test suite (`make test`) |
 
 ## Publishing
 
