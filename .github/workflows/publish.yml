@@ -36,8 +36,8 @@ jobs:
           - { os: linux,  arch: arm64, runner: ubuntu-24.04-arm }
           - { os: darwin, arch: arm64, runner: macos-14 }
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
       - run: uv sync
@@ -47,7 +47,7 @@ jobs:
         run: |
           mkdir -p "artifact/bin/${{ matrix.os }}/${{ matrix.arch }}"
           cp out/adapter "artifact/bin/${{ matrix.os }}/${{ matrix.arch }}/${BIN}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: bin-${{ matrix.os }}-${{ matrix.arch }}
           path: artifact/bin/${{ matrix.os }}/${{ matrix.arch }}/${{ env.BIN }}
@@ -58,7 +58,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download per-platform binaries
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8.0.2
         with:
           path: _artifacts
       - name: Assemble multi-platform bin/ tree

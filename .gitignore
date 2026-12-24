@@ -7,5 +7,3 @@ out/
 *.log
 .DS_Store
 artifact/
-*.build
-*.dist
