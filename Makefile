@@ -32,6 +32,16 @@ publish: build
 	$(CRITERIA) adapter publish out/adapter --registry "$(REGISTRY)" \
 		$(if $(SIGN_KEY),--sign-key "$(SIGN_KEY)",)
 
+# --- Dependency freshness -------------------------------------------------------
+.PHONY: deps-outdated
+deps-outdated: ## Report outdated dependencies (uv pip list --outdated). Mirrors the CI deps-report job.
+	uv pip list --outdated
+
+# --- Testing --------------------------------------------------------------------
+.PHONY: test
+test: ## Run the test suite (pytest). Requires `uv sync` first.
+	uv run pytest -q
+
 # --- Security (WS49) ----------------------------------------------------------
 .PHONY: vuln-scan
 vuln-scan: ## Scan for known vulnerabilities (osv-scanner; reads uv.lock). Requires osv-scanner on PATH.
